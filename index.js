@@ -1,5 +1,5 @@
-import express from "express";
-import bodyParser from "body-parser";
+const express = require("express");
+const bodyParser = require("body-parser");
 
 const app = express();
 app.use(bodyParser.json());
@@ -36,16 +36,33 @@ app.post("/decode", (req, res) => {
         // Step 2 — Parse JSON
         let cookies = JSON.parse(decoded);
 
-        // Step 3 — Clean each cookie
-        cookies = cookies.map(c => {
+        // Step 3 — Clean each cookie for BAS
+        const basCookies = cookies.map(c => {
             let v = safeDecode(c.value);
             v = encodeIfJson(v);
-            return { ...c, value: v };
+
+            return {
+                domain: c.domain,
+                expires: c.expirationDate,
+                httpOnly: c.httpOnly,
+                name: c.name,
+                path: c.path,
+                sameSite: c.sameSite,
+                secure: c.secure,
+                session: c.session,
+                value: v
+            };
         });
+
+        // Step 4 — Build cookie header string
+        const headerString = basCookies
+            .map(c => `${c.name}=${c.value}`)
+            .join("; ");
 
         return res.json({
             success: true,
-            cleaned: cookies
+            cleaned: basCookies,
+            header: headerString
         });
 
     } catch (err) {
